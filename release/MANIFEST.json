@@ -58,8 +58,8 @@
       "bytes": 1067
     },
     "README.md": {
-      "SHA256": "1f432bc33da1be72faecadca96621a6fce46204ed6c8419a94c74f47fa09bac4",
-      "bytes": 6673
+      "SHA256": "100bf1ccadd9e7cc0edfb1cde7d9dd988352f8da616b346490f45520c6b51493",
+      "bytes": 6981
     },
     "RELEASE_NOTES.md": {
       "SHA256": "35df678d8fc6270f8e0b233c60c5a76a8dc86f75f2ac9ce3bc1758d1a9b59472",
@@ -364,6 +364,38 @@
     "docs/USAGE.md": {
       "SHA256": "3249f6a0f296dc89dd30edd376a03eabcedbbd6ea0649df1d19271c6181e45ef",
       "bytes": 3932
+    },
+    "docs/assets/branding/icon-dark.svg": {
+      "SHA256": "1bf6f5d2c54599afb8d08631d1ee45f7b01a865f329576027077b88c59e8c9d9",
+      "bytes": 1138
+    },
+    "docs/assets/branding/icon.png": {
+      "SHA256": "7196480000e740b80ceb06508f5ff134a54df6e8e3d3e42d02cf63409b55f419",
+      "bytes": 2527
+    },
+    "docs/assets/branding/icon.svg": {
+      "SHA256": "62339e36c0adb227a5fdaf806312604466cf41ac2386f9e647636236dd0bb829",
+      "bytes": 1138
+    },
+    "docs/assets/branding/logo-dark.svg": {
+      "SHA256": "37a85296f2f44242c2b32491023e6390c608498532012eca3c450d5a392496f8",
+      "bytes": 5055
+    },
+    "docs/assets/branding/logo-mono.svg": {
+      "SHA256": "9a60d33b922b5e776bd2cdce767004d7ed7b637211c42ceec4004ae326ed7123",
+      "bytes": 5055
+    },
+    "docs/assets/branding/logo.png": {
+      "SHA256": "372aee04c4809a405379f2f42fbdbb4e7ab309f95670fff9c86bb799286b994f",
+      "bytes": 33036
+    },
+    "docs/assets/branding/logo.svg": {
+      "SHA256": "d574c04951eda232051629e269cf28d4c3070d0dafea64b44873e0d000203da8",
+      "bytes": 5055
+    },
+    "docs/assets/branding/social-preview.png": {
+      "SHA256": "559d8758ee4f6e0ba0eec79ee80dc9830cf3a60d87db10b81bdabae24a121341",
+      "bytes": 41386
     },
     "examples/README.md": {
       "SHA256": "5f62696c25164019ac558ce62ad84df9f63aa0da66179133bad532facc1dbf9e",
@@ -698,12 +730,12 @@
       "bytes": 4165
     },
     "release/SBOM.json": {
-      "SHA256": "dfed0c4cfc07f6946dcc57b0f498431e29a804611b7b3a2a219d6c835295140b",
-      "bytes": 109505
+      "SHA256": "a2e1edab2a4ff1564df826101ccbc3b7784b861aac927f7973a7e04909e3f6f5",
+      "bytes": 110844
     },
     "release/SOURCE_MANIFEST.txt": {
-      "SHA256": "68ca168fd30d95fa57152e845f4393c1457631707ef414a12f47934d179b0136",
-      "bytes": 8395
+      "SHA256": "ec996ba3f59b97443413852bc818ed9f3ce9387ca6d35fb7efaca4a83d5e6676",
+      "bytes": 8660
     },
     "release/STATUS.json": {
       "SHA256": "f914189611f135f9bf6e6ae81eca652920018bbe0623edab32b513b63a3b1b39",

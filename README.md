@@ -1,4 +1,9 @@
-# CodAdapt
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/lucalullo/codadapt/main/docs/assets/branding/logo-dark.svg">
+    <img alt="CodAdapt" src="https://raw.githubusercontent.com/lucalullo/codadapt/main/docs/assets/branding/logo.png" width="420">
+  </picture>
+</h1>
 
 [![PyPI version](https://img.shields.io/pypi/v/codadapt)](https://pypi.org/project/codadapt/)
 

@@ -89,6 +89,14 @@ docs/PERFORMANCE.md
 docs/PERSISTENCE.md
 docs/SOURCE_LAYOUT.md
 docs/USAGE.md
+docs/assets/branding/icon-dark.svg
+docs/assets/branding/icon.png
+docs/assets/branding/icon.svg
+docs/assets/branding/logo-dark.svg
+docs/assets/branding/logo-mono.svg
+docs/assets/branding/logo.png
+docs/assets/branding/logo.svg
+docs/assets/branding/social-preview.png
 examples/README.md
 examples/basic_classification.py
 examples/basic_multiclass.py
