@@ -58,8 +58,8 @@
       "bytes": 1067
     },
     "README.md": {
-      "SHA256": "100bf1ccadd9e7cc0edfb1cde7d9dd988352f8da616b346490f45520c6b51493",
-      "bytes": 6981
+      "SHA256": "154fc9e9f765078ba8332ace2a12b820f83f1c8d05a0c8956b6ab72c9f0f25d3",
+      "bytes": 7110
     },
     "RELEASE_NOTES.md": {
       "SHA256": "35df678d8fc6270f8e0b233c60c5a76a8dc86f75f2ac9ce3bc1758d1a9b59472",
@@ -730,7 +730,7 @@
       "bytes": 4165
     },
     "release/SBOM.json": {
-      "SHA256": "a2e1edab2a4ff1564df826101ccbc3b7784b861aac927f7973a7e04909e3f6f5",
+      "SHA256": "658e604d837df27f3ab7f88aae3719d79cddaf4b024a350de88b26280cc31a7d",
       "bytes": 110844
     },
     "release/SOURCE_MANIFEST.txt": {
