@@ -1,6 +1,6 @@
 # Limitations
 
-CodAdapt 2.2.0 improves technical interfaces and storage. It does not introduce a
+CodAdapt 2.3.0 restores optional native inference and retains the technical improvements from 2.2.0. It does not introduce a
 new qualified predictive learner. The learning algorithm remains that of 2.1.0.
 
 | Requirement | Status |
@@ -27,11 +27,10 @@ Prepared inputs retain encoded rows and a model copy and only help workloads tha
 can amortize preparation. The regression combined-output interface can add
 overhead. Training speed improvements are not claimed.
 
-The wheel is pure Python. Historical C++ binaries and their qualification are
-not inherited. Experimental modules remain experimental; their presence does
+The pure wheel provides Python inference. Native wheels are specific to their ABI and platform. Experimental modules remain experimental; their presence does
 not qualify their predictive behavior. The separate lightweight serving/trace
-companion is not included in the distributions. Its historical measurements do
-not establish a bundled feature or superiority to another serving system.
+extension is supplied separately from the estimator wheels. Its measurements
+cover the documented models and serving profiles. See [serving limitations](../extensions/serving/README.md#trust-and-durability).
 
 See [compatibility](COMPATIBILITY.md), [persistence](PERSISTENCE.md),
 [performance](PERFORMANCE.md) and the [complete benchmarks](../benchmarks/README.md).

@@ -42,7 +42,7 @@ Inherited main defaults include `n_bins=32`, `max_categories=128`, `n_tables=8`,
 `features_per_table=3`, `table_size=256`, `lookup_budget=24`, `l2=5.0`,
 `memory_budget_mb="auto"`, `early_stopping=True`, `validation_fraction=0.15` and
 `random_state=None`. See constructor signatures for the full list. Set a seed for
-repeatable experiments; private backend selectors are not stable hyperparameters.
+repeatable experiments; the backend context is an inference option independent of fitted state.
 `class_weight="balanced"` rescales positive training class masses only, once before
 multiclass heads. It does not guarantee better accuracy or calibration. The regressor
 has no class-weight parameter.
@@ -74,5 +74,5 @@ producer-bound serving images follow the [persistence contract](PERSISTENCE.md).
 The separate stdlib reader and trace companion remain optional attachments.
 
 Inherited `codadapt.experimental` modules retain their pre-existing API status.
-The 2.2.0 technical review changes neither the learning algorithm nor these
+The 2.3.0 release changes neither the learning algorithm nor these
 modules' qualification. The learning code is unchanged; the codec and serving identity files were revised.

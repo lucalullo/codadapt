@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: codadapt-220-publication
+  group: codadapt-230-publication
   cancel-in-progress: false
 
 jobs:
@@ -18,8 +18,8 @@ jobs:
       contents: read
       actions: read
     outputs:
-      wheel_sha256: ${{ steps.package_hashes.outputs.wheel_sha256 }}
-      sdist_sha256: ${{ steps.package_hashes.outputs.sdist_sha256 }}
+      release_set_sha256: ${{ steps.package_hashes.outputs.release_set_sha256 }}
+      artifact_id: ${{ steps.release_artifact.outputs.artifact-id }}
     strategy:
       fail-fast: false
       matrix:
@@ -88,14 +88,16 @@ jobs:
           from pathlib import Path
           import subprocess, sys
           artifacts = sorted(Path("dist").glob("*.whl")) + sorted(Path("dist").glob("*.tar.gz"))
-          assert len(artifacts) == 2
+          sys.path.insert(0,"tools")
+          from publication_guard import distribution_files
+          distribution_files(Path("dist"))
           subprocess.run([sys.executable, "-m", "twine", "check", "--strict", *map(str, artifacts)], check=True)
       - name: Install built wheel and verify dependencies
         shell: python
         run: |
           from pathlib import Path
           import subprocess, sys
-          wheels = list(Path("dist").glob("*.whl"))
+          wheels = list(Path("dist").glob("*-py3-none-any.whl"))
           assert len(wheels) == 1
           subprocess.run([sys.executable, "-m", "pip", "install", "--no-deps", "--force-reinstall", str(wheels[0])], check=True)
           subprocess.run([sys.executable, "-m", "pip", "check"], check=True)
@@ -105,13 +107,15 @@ jobs:
         id: package_hashes
         run: python -B tools/publication_guard.py hashes
       - name: Store verified distributions
+        id: release_artifact  # collection identity
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: codadapt-pypi-distributions-${{ github.run_id }}-${{ github.run_attempt }}
+          name: codadapt-pypi-distributions-${{ github.run_id }}
           path: |
-            dist/codadapt-2.2.0-py3-none-any.whl
-            dist/codadapt-2.2.0.tar.gz
+            dist/*.whl
+            dist/*.tar.gz
           if-no-files-found: error
+          overwrite: true
           retention-days: 90
 
   publish:
@@ -138,12 +142,11 @@ jobs:
       - name: Retrieve verified distributions
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: codadapt-pypi-distributions-${{ github.run_id }}-${{ github.run_attempt }}
+          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
           path: dist
       - name: Authenticate distributions
         env:
-          EXPECTED_WHEEL: ${{ needs.verify.outputs.wheel_sha256 }}
-          EXPECTED_SDIST: ${{ needs.verify.outputs.sdist_sha256 }}
+          EXPECTED_RELEASE_SET: ${{ needs.verify.outputs.release_set_sha256 }}
         run: python3 -B tools/publication_guard.py authenticate
       - name: Recheck owner dispatch and environment protection
         env:
@@ -180,12 +183,11 @@ jobs:
       - name: Retrieve verified distributions
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: codadapt-pypi-distributions-${{ github.run_id }}-${{ github.run_attempt }}
+          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
           path: dist
       - name: Authenticate distributions
         env:
-          EXPECTED_WHEEL: ${{ needs.verify.outputs.wheel_sha256 }}
-          EXPECTED_SDIST: ${{ needs.verify.outputs.sdist_sha256 }}
+          EXPECTED_RELEASE_SET: ${{ needs.verify.outputs.release_set_sha256 }}
         run: python3 -B tools/publication_guard.py authenticate
       - name: Download and verify every published file
         run: python3 -B tools/publication_guard.py index --channel pypi --phase post

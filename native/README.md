@@ -1,3 +1,19 @@
-# Historical native inference sources
+# Native inference sources
 
-The C++ files are preserved byte-for-byte from the supplied public 2.1.0 repository. The 2.2.0 distribution deliberately does not build or ship the optional C++ backend. These files are reference-only. If native inference is required, retain a compatible, previously qualified 2.1.0 wheel or follow the native-build procedure of the historical 2.1.0 source. No native build of the current checkout or return of the backend is promised. Native-platform performance and prior qualification receipts cannot be inherited by a new binary. The current backend builds a pure-Python wheel only. Historical workflow filenames now validate that Python distribution and do not certify a native binary. See [compatibility](../docs/COMPATIBILITY.md).
+The C++ reader is based on the authenticated source from CodAdapt 2.1.0.
+It preserves the accumulation order and uses strict floating-point compilation.
+Native wheels contain the pybind11 copyright and BSD-3-Clause notice. They
+require a compatible standard-GIL CPython ABI. No compiler is needed to install
+a compatible wheel. Native plans are selected automatically on eligible requests.
+
+To build a native wheel on an applicable x86-64 Windows or glibc Linux toolchain:
+
+```bash
+python -m pip install -r requirements/native-build.txt
+python -B tools/build_native_release.py --work native-work --dist native-dist
+```
+
+On Linux, build in a reproducible environment and let auditwheel verify and
+repair the manylinux_2_34 policy. Tools are build dependencies and are not
+bundled in the CodAdapt wheel. See [installation](../docs/INSTALLATION.md) and
+[compatibility](../docs/COMPATIBILITY.md).

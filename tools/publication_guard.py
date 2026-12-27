@@ -15,8 +15,14 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 REPO = "lucalullo/codadapt"
 OWNER = "lucalullo"
-VERSION = "2.2.0"
-FILES = ("codadapt-2.2.0-py3-none-any.whl", "codadapt-2.2.0.tar.gz")
+VERSION = "2.3.0"
+FILES = (
+    f"codadapt-{VERSION}-py3-none-any.whl",
+    f"codadapt-{VERSION}.tar.gz",
+    *(f"codadapt-{VERSION}-cp{minor}-cp{minor}-{arch}.whl"
+      for minor in (312, 313, 314, 315)
+      for arch in ("win_amd64", "manylinux_2_34_x86_64")),
+)
 INDEXES = {"testpypi": "https://test.pypi.org", "pypi": "https://pypi.org"}
 CDNS = {"testpypi": {"test-files.pythonhosted.org"}, "pypi": {"files.pythonhosted.org"}}
 LIMIT = 64 * 1024 * 1024
@@ -37,7 +43,7 @@ def get(url, hosts, *, token=None, absent=False, limit=LIMIT):
     require(parsed.scheme == "https" and parsed.hostname in hosts and
             parsed.username is None and parsed.password is None and
             parsed.port in (None, 443), "Unexpected request origin")
-    headers = {"User-Agent": "codadapt-release-verifier/2.2.0", "Cache-Control": "no-cache"}
+    headers = {"User-Agent": f"codadapt-release-verifier/{VERSION}", "Cache-Control": "no-cache"}
     if token is not None:
         require(parsed.hostname == "api.github.com", "GitHub token must stay at GitHub")
         headers.update({"Authorization": "Bearer " + token,
@@ -105,20 +111,22 @@ def verify_test_run(run_id, *, emit=True):
     sha = os.environ.get("GITHUB_SHA", "")
     require(bool(re.fullmatch(r"[0-9a-f]{40}", sha)), "Missing source commit")
     validate_test_run(doc, run_id, sha)
-    jobs = gh(f"/repos/{REPO}/actions/runs/{run_id}/attempts/{doc['run_attempt']}/jobs?per_page=100")
+    # Latest job executions include successful jobs retained by a partial re-run.
+    jobs = gh(f"/repos/{REPO}/actions/runs/{run_id}/jobs?filter=latest&per_page=100")
     require(jobs.get("total_count", 101) <= 100, "Unexpected TestPyPI job count")
     for name in ("Publish verified distributions to TestPyPI", "Verify published TestPyPI distributions"):
         matched = [job for job in jobs["jobs"] if job.get("name") == name]
         require(len(matched) == 1 and matched[0].get("conclusion") == "success", "Missing successful job: " + name)
     artifacts = gh(f"/repos/{REPO}/actions/runs/{run_id}/artifacts?per_page=100")
     require(artifacts.get("total_count", 101) <= 100, "Unexpected TestPyPI artifact count")
-    name = f"codadapt-testpypi-distributions-{run_id}-{doc['run_attempt']}"
+    name = f"codadapt-testpypi-distributions-{run_id}"
     matched = [artifact for artifact in artifacts["artifacts"] if artifact.get("name") == name and not artifact.get("expired", True)]
     require(len(matched) == 1, "Missing, ambiguous or expired verified TestPyPI artifact")
     artifact = matched[0]
     require(type(artifact.get("id")) is int and artifact["id"] > 0 and
             0 < artifact.get("size_in_bytes", 0) <= LIMIT and
-            artifact.get("workflow_run", {}).get("id") == int(run_id), "Unexpected artifact provenance or size")
+            artifact.get("workflow_run", {}).get("id") == int(run_id) and
+            artifact.get("workflow_run", {}).get("head_sha") == sha, "Unexpected artifact provenance or size")
     if emit:
         output("artifact_id", str(artifact["id"]))
         output("run_id", run_id)
@@ -166,17 +174,21 @@ def distribution_files(directory):
 
 def authenticate(directory):
     files = distribution_files(directory)
-    for name, variable in zip(FILES, ("EXPECTED_WHEEL", "EXPECTED_SDIST")):
-        digest = os.environ.get(variable, "")
-        require(bool(re.fullmatch(r"[0-9a-f]{64}", digest)) and files[name]["sha256"] == digest,
-                "Distribution digest mismatch: " + name)
+    digest = os.environ.get("EXPECTED_RELEASE_SET", "")
+    require(bool(re.fullmatch(r"[0-9a-f]{64}", digest)) and release_digest(files) == digest,
+            "Distribution digest mismatch for the complete release set")
     print("PASS_AUTHENTICATED_DISTRIBUTIONS")
+
+
+def release_digest(files):
+    encoded = json.dumps(files, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def record_hashes(directory):
     files = distribution_files(directory)
-    for name, key in zip(FILES, ("wheel_sha256", "sdist_sha256")):
-        output(key, files[name]["sha256"])
+    output("release_set_sha256", release_digest(files))
+    for name in sorted(files):
         print(files[name]["sha256"] + "  " + name)
 
 
@@ -193,7 +205,10 @@ def classify_index(doc, files):
     require(info.get("name", "").lower() == "codadapt" and info.get("version") == VERSION, "Wrong registry release")
     rows = doc.get("urls", [])
     by_name = {row["filename"]: row for row in rows}
-    require(len(rows) == len(by_name) and set(by_name) == set(files), "Partial or unexpected release: stop for owner review")
+    require(len(rows) == len(by_name), "Duplicate filenames on the registry")
+    require(set(by_name) == set(files),
+            f"Partial or unexpected release: missing {sorted(set(files)-set(by_name))}, "
+            f"unexpected {sorted(set(by_name)-set(files))}")
     for name, expected in files.items():
         row = by_name[name]
         require(row.get("digests", {}).get("sha256") == expected["sha256"] and
@@ -221,6 +236,7 @@ def index(channel, directory, phase):
             if phase == "pre" or attempt == 6:
                 raise
         if attempt < 6:
+            print(f"Waiting for {channel} metadata, observation {attempt + 1}/7")
             time.sleep(5)
     if phase == "pre" and state == "EMPTY":
         output("needs_upload", "true")

@@ -11,7 +11,7 @@ FORBIDDEN = re.compile(r'(?i)(twine\s+upload|pypa/gh-action-pypi-publish|gh\s+re
 # Byte-level policy pins cover the complete reviewed publication workflows,
 # including their verification steps, exact registry, conditions and privileges.
 # An intentional future workflow revision must be separately reviewed before updating a pin.
-PUBLICATION_WORKFLOWS_SHA256 = {'publish-pypi.yml': 'e2057131667136cf4fb8f7308849a469c54a16061f1dc139f05cc785fa94422c', 'publish-testpypi.yml': '8647eea14fc8368b7edc7882762f63bcc9a2c8aa16045cddfb098a13fa05222c'}
+PUBLICATION_WORKFLOWS_SHA256 = {'publish-pypi.yml': 'f5f18e3d9e5133e03abe199361d47764e99a178abbbf82ef789ed5fd45a0f2dd', 'publish-testpypi.yml': '2c8855ff7f5c81e5bd4ce013172a633971b310f217ea335028e55f25f7357b63'}
 
 
 def verify_publication(path, workflow):
@@ -22,10 +22,17 @@ def verify_publication(path, workflow):
     if set(events) != {'workflow_dispatch'} or events['workflow_dispatch'] not in (None, '', {}):
         raise ValueError('Publication must be manual with no additional inputs')
     jobs = workflow.get('jobs', {})
-    if set(jobs) != {'verify', 'publish', 'verify_release'}:
+    expected = {'verify', 'publish', 'verify_release'}
+    if channel == 'testpypi':
+        expected.add('native')
+    if set(jobs) != expected:
         raise ValueError('Unexpected publishing job set')
     if jobs['publish'].get('needs') != 'verify' or jobs['verify_release'].get('needs') != ['verify','publish']:
         raise ValueError('Publication must follow successful verification')
+    if channel == 'testpypi' and (
+        jobs['verify'].get('needs') != 'native' or jobs['native'].get('permissions') != {'contents':'read'}
+    ):
+        raise ValueError('Native qualification cannot be bypassed or publish')
     if jobs['publish'].get('environment', {}).get('name') != channel:
         raise ValueError('Wrong publishing environment')
     for job_name, job in jobs.items():

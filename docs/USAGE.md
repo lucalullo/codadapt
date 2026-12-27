@@ -36,28 +36,7 @@ sessions, see the [API reference](https://github.com/lucalullo/codadapt/blob/mai
 
 ## Compatibility and source installation
 
-Version 2.2.0 declares Python `>=3.12`. The verified runtime profile is Windows
-11 x64, CPython 3.12.10, the Python backend, and the recorded dependency versions.
-Other operating systems, Python versions, and dependency combinations are not
-covered by this qualification.
-
-The source includes a restricted snapshot compatibility fix. The supplied
-143-test suite passes locally on Windows with CPython 3.12.10 and the recorded
-CI dependencies. Additional restored regression tests are listed in the
-qualification records. GitHub-hosted Linux, Windows and macOS jobs must pass
-before their results can be claimed. Software tests do not establish a
-predictive improvement. See the
-[compatibility guide](https://github.com/lucalullo/codadapt/blob/main/docs/COMPATIBILITY.md)
-for the exact scope and known limitations.
-
-Training and feature encoding use Python/NumPy. The 2.2.0 source build produces
-a pure-Python wheel and does not build the historical optional C++ inference
-extension. The previous native-wheel qualification applies to the corresponding
-2.1.0 artifacts only.
-
-A compatible pure-Python wheel needs no C++ compiler. Follow the
-[source installation instructions](https://github.com/lucalullo/codadapt/blob/main/docs/INSTALLATION.md)
-for local builds and dependency requirements.
+CodAdapt 2.3.0 declares Python `>=3.12`. The [compatibility matrix](COMPATIBILITY.md) identifies the profiles exercised on the built distributions. Training retains its Python and NumPy path. A compatible native wheel enables automatic acceleration for eligible inference requests. Use `inference_backend("native")` or `inference_backend("python")` to select the reader explicitly. See [installation](INSTALLATION.md) for wheel and source options.
 
 ## Persistence
 

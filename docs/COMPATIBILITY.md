@@ -2,55 +2,51 @@
 
 ## Package and locally verified profiles
 
-CodAdapt 2.2.0 builds a **pure-Python wheel** and declares Python **>=3.12**.
-The declaration is an installation constraint, not proof that every later
-Python or dependency combination works.
+CodAdapt 2.3.0 declares Python **>=3.12** and provides a universal pure-Python
+distribution. Native wheels use standard-GIL CPython and have explicit platform
+and ABI tags. The default inference selects a native plan for supported requests
+on compatible native installations.
 
-| Profile | Evidence from this revision |
-|---|---|
-| Windows 11 x64, CPython 3.12.10, NumPy 2.3.5, pandas 2.2.3, scikit-learn 1.8.0, SciPy 1.17.0 | All 143 supplied tests pass. Restored regression suite: 861 pass, four original strict expected failures. Optional EBM integration uses interpret-core 0.7.8. |
-| Windows 11 x64, CPython 3.12.10, NumPy 2.5.4, pandas 3.1.0, scikit-learn 1.9.1, SciPy 1.18.1 | Supplied suite: 141 pass; two tests specific to pandas 2.2.3 are skipped by their existing version condition. |
-| GitHub-hosted Ubuntu 24.04 and Windows, CPython 3.12/3.13 | Workflows prepared and locally linted; hosted execution still required. |
-| GitHub-hosted macOS, CPython 3.13 | Manual compatibility workflow prepared; no local macOS qualification. |
+The matrix identifies the verified environments for the automatic reader.
+Container and WSL measurements cover their respective environments.
 
-The uploaded source's earlier review reports 143 passes on Linux CPython 3.13.5.
-That historical report is not a fresh hosted-runner result. The precise CI core
-versions are in [ci.txt](../requirements/ci.txt), packaging tools in
-[packaging.txt](../requirements/packaging.txt), and optional test integration in
-[test-optional.txt](../requirements/test-optional.txt). The earlier Windows
-[reference lock](../requirements/verified.lock) is not a portable resolver lock.
+| Platform | CPython | Pure Python wheel | Native wheel |
+|---|---|---|---|
+| Windows Server Core x86-64, Hyper-V container | 3.12–3.15 | — | 192 bit-for-bit parity checks and 192 performance gates passed across the four native profiles. |
+| Windows 11 x86-64, physical host | 3.15.2 | — | The 32-row multiclass p95 measurement for this reader was not executed under the host's application-control policy. |
+| Ubuntu 24.04 WSL x86-64 | 3.12–3.15 | Isolated fallback tests | 192 bit-for-bit parity checks and 84 performance gates passed. The installed runtime suites recorded 885 passes, four skips and four expected failures per ABI. |
+| macOS, Linux ARM64, Windows ARM64 and free-threaded Python | — | No estimator qualification claimed | No native qualification claimed |
+
+An em dash indicates that this table supplies no separate pure-wheel qualification
+for that environment. Historical Windows client results for earlier readers do
+not qualify the automatic reader.
+
+Windows native wheels link to the compatible CPython DLL and Microsoft Visual C++
+runtime. For all four Linux wheels, the WSL x86-64 host loader resolved the final
+ELF dependencies using only its glibc 2.39 system libraries. The extensions have
+no embedded RPATH or RUNPATH. The audited manylinux policy is glibc 2.34.
+Runtime at that exact minimum was outside the local test profile.
+See the [native guide](../native/README.md) and [installation](INSTALLATION.md).
 
 ## Migration from 2.1.0
 
-The public estimator names, default learning algorithm, class order, supported
-input schema, weights and native prediction rules are preserved. Python
-3.10/3.11, accepted by older releases, are outside the new package's declared
-range. Retain 2.1.0 or migrate to an admitted Python environment.
-
-On pandas 2.2.3, the restricted snapshot reader recognizes specific legacy
-constructors and can migrate nonmissing Python string indexes without changing
-their labels or order. Unsupported missing-value semantics and unlisted
-constructors remain errors. This is not universal cross-version persistence.
-Serving images bind a producer/source contract and require their original
-producer or re-export from a compatible native snapshot. Keep the original
-model, digest and environment for rollback.
+The public estimator names, default learner, class order, supported input schema
+and weights are preserved. Python 3.10/3.11 belong to older releases.
+On the qualified pandas 2.2.3 path, the restricted reader can restore supported
+legacy nonmissing string indexes. Preserve original models and their environments
+for rollback. See [persistence](PERSISTENCE.md).
 
 ## Native and experimental functionality
 
-The omission of C++ is a distribution decision for this release: the optional extension is not built or shipped. The historical source is retained under [native](../native/README.md) for reference only. Users requiring native inference should retain a qualified 2.1.0 wheel or use the historical 2.1.0 build procedure; the current checkout cannot build that backend. Reintroduction is undecided. Old native-wheel qualification does not apply to a new binary. A compiler is unnecessary for this pure-Python package.
-`auto` uses the admitted Python path when no native extension is installed;
-requesting an unavailable native extension is an error, not a speedup.
+The explicit C++ context reports an unavailable or incompatible extension.
+Without an eligible native plan, prediction uses Python. If a security policy
+rejects loading the installed native module, use the pure wheel or explicitly
+select Python. The `codadapt.experimental` APIs
+retain their opt-in status. The producer-bound `codadapt.serving` package is
+included. The [standalone serving extension](../extensions/serving/README.md)
+lives in a separate directory in the repository and source distribution. Its
+data-only reader and audit CLI run with Python’s standard library. Export requires
+the CodAdapt 2.3.0 model-building environment. The extension is outside the wheels.
 
-`codadapt.experimental` retains `compile_ebm`, `CompilationError`,
-`CompiledEBMClassifier`, `CompiledEBMRegressor` and `SafeBlendRegressor`. These
-remain opt-in experimental interfaces. Software integration tests do not turn
-them into newly qualified predictive components or scientific innovations.
-
-The package includes its producer-bound `codadapt.serving` API. The separately
-measured standalone lightweight serving/trace companion is **not included** in
-the wheel or sdist. No dependency-free serving or trace command is advertised
-as a bundled feature.
-
-Build the distributions before distribution-bound tests, install the wheel,
-then run `python -m pytest -q tests`. See [qualification](../qualification/README.md),
-[installation](INSTALLATION.md) and [persistence](PERSISTENCE.md).
+See [qualification](../qualification/README.md) for test scope and
+[release verification](../release/README.md) for the release procedure.

@@ -2,25 +2,43 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
 from importlib import import_module
-from functools import lru_cache
-import platform
-import sys
+from weakref import ref
 
 from ._training import predict_coded_memory_buckets as python_predict
 
 _BACKEND = ContextVar("codadapt_private_inference_backend", default="auto")
+_SINGLE_PLANS = {}
 
 
-def version(distribution):
-    # These dependencies are already imported by the estimator. Avoid scanning
-    # dist-info directories on the first prediction merely to select a backend.
-    module = "sklearn" if distribution == "scikit-learn" else distribution
-    return import_module(module).__version__
+def _single_plan(model):
+    entry = _SINGLE_PLANS.get(id(model))
+    if entry is not None and entry[0]() is model:
+        return entry[1]
+    return None
+
+
+def _remember_single_plan(model, plan):
+    key = id(model)
+
+    def discard(dead):
+        current = _SINGLE_PLANS.get(key)
+        if current is not None and current[0] is dead:
+            _SINGLE_PLANS.pop(key, None)
+
+    _SINGLE_PLANS[key] = ref(model, discard), plan
+
+
+def _forget_single_plan(model):
+    _SINGLE_PLANS.pop(id(model), None)
 
 
 @contextmanager
 def inference_backend(name):
-    """Private experiment selector; does not alter estimator parameters or state."""
+    """Select automatic inference or explicitly select Python or the native reader.
+
+    Automatic inference uses a native plan for supported requests on a
+    compatible native installation and otherwise uses the Python reader.
+    """
     if name not in {"auto", "python", "native"}:
         raise ValueError("Expected auto, python or native backend")
     if name == "native":
@@ -44,32 +62,11 @@ def _load_native():
     return module
 
 
-@lru_cache(maxsize=1)
-def _native_for_auto():
-    """Only the tested local profile opts in automatically; absence is expected."""
-    if not (sys.platform == "win32" and sys.implementation.name == "cpython"
-            and sys.version_info[:3] == (3, 12, 10)
-            and platform.machine().lower() in {"amd64", "x86_64"}):
-        return None
-    pins = {"numpy": "2.5.4", "pandas": "3.1.0", "scipy": "1.18.1", "scikit-learn": "1.9.1"}
-    if any(version(name) != required for name, required in pins.items()):
-        return None
-    try:
-        module = import_module("codadapt._native_kernel")
-    except ModuleNotFoundError as error:
-        if error.name == "codadapt._native_kernel":
-            return None
-        raise
-    # DLL/App Control/ABI errors are not caught or turned into fallback.
-    if module.contract_version != 1:
-        raise RuntimeError("Unsupported CodAdapt native kernel contract")
-    return module
-
-
 def _active_backend():
+    """Resolve the backend for low-level reads outside automatic plans."""
     selected = _BACKEND.get()
     if selected == "auto":
-        return "native" if _native_for_auto() is not None else "python"
+        return "python"
     return selected
 
 

@@ -588,11 +588,11 @@ def validate_payload(blob, metadata):
     if not (
         type(payload.get("schema")) is int
         and payload.get("schema") == 1
-        and (payload.get("version") == VERSION)
+        and (payload.get("version") == metadata["source_version"])
     ):
         raise NativeImageFormatError(
             "payload.version",
-            f"integer schema1/{VERSION}",
+            f"integer schema1/{metadata['source_version']}",
             str((payload.get("schema"), payload.get("version"))),
             "SCHEMA",
         )
@@ -690,7 +690,7 @@ def metadata_validate(metadata, metadata_length, payload_length):
         "metadata",
     )
     try:
-        _contract.validate_producer(metadata["producer"])
+        _contract.validate_producer(metadata["producer"], metadata["source_version"])
     except ValueError as exc:
         raise NativeImageFormatError(
             "metadata.producer", "qualified matching producer profile", str(exc), "COMPATIBILITY"
@@ -698,7 +698,7 @@ def metadata_validate(metadata, metadata_length, payload_length):
     if not (
         type(metadata["schema"]) is int
         and metadata["schema"] == SCHEMA
-        and (metadata["source_version"] == VERSION)
+        and metadata["source_version"] in (VERSION, "2.2.0", "2.3.0rc1")
     ):
         raise NativeImageFormatError(
             "metadata.version",

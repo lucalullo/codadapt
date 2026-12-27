@@ -106,7 +106,7 @@ The printed source tables display 56 rows (14 origins × four batch sizes), alth
 
 ## Separate lightweight serving and trace
 
-The standalone stdlib companion is **not included** in the distributions. The measurements are from a separate three-schema, 153-probe validation; they are not comparisons against other serving implementations.
+These historical measurements come from a separate three-schema, 153-probe validation. The source tree now includes the [standalone serving extension](../extensions/serving/README.md), outside the estimator wheels. Its real-model comparisons and deferred-audit costs are documented in the [serving benchmark](SERVING_EXTENSION.md).
 
 | Task | State bytes | Loaded RSS (MiB) | Peak RSS (MiB) | Predict (μs) | Full trace (μs) | Compact trace (μs) |
 | --- | --- | --- | --- | --- | --- | --- |

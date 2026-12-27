@@ -2,6 +2,7 @@
 
 import copy
 import numbers
+import sys
 import warnings
 from time import perf_counter
 
@@ -15,7 +16,7 @@ from sklearn.utils.multiclass import type_of_target
 from sklearn.utils.validation import check_is_fitted
 
 from ._core import addresses
-from ._inference import predict_coded_memory_buckets
+from ._inference import _BACKEND, _forget_single_plan, predict_coded_memory_buckets
 from ._training import (
     train_coded_memory,
 )
@@ -260,6 +261,7 @@ class _BaseCodAdapt(BaseEstimator):
         return int(estimate)
 
     def __setstate__(self, state):
+        _forget_single_plan(self)
         # Trusted RC1 artifacts predate the explicit resource-only parameter.
         state = state.copy()
         state.setdefault("memory_budget_mb", 512)
@@ -307,6 +309,7 @@ class _BaseCodAdapt(BaseEstimator):
     def fit(self, X, y, sample_weight=None, eval_set=None):
         """Fit only on positive-weight training rows, with optional external validation."""
         started = perf_counter()
+        _forget_single_plan(self)
         # A failed refit must not leave the former fitted model available for prediction.
         for name in list(vars(self)):
             if name.endswith("_"):
@@ -467,6 +470,17 @@ class _BaseCodAdapt(BaseEstimator):
 
     def _decision(self, X):
         check_is_fitted(self)
+        if type(X) is np.ndarray and _BACKEND.get() == "auto":
+            from ._automatic_numeric import numeric_single_scores
+            scores = numeric_single_scores(self, X)
+            if scores is not None:
+                return scores
+        elif type(X) is pd.DataFrame and _BACKEND.get() == "auto":
+            dispatch = sys.modules.get("codadapt._automatic_numeric")
+            if dispatch is not None:
+                scores = dispatch.warm_single_dataframe_scores(self, X)
+                if scores is not None:
+                    return scores
         from ._batching import decision
         return decision(self.shared_encoder_, X, lambda z: predict_coded_memory_buckets(
             self.levels_, self.encoders_, z, self.intercept_, self.table_size

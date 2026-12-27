@@ -9,6 +9,7 @@ from sklearn.utils.validation import check_is_fitted
 from ._base import _BaseCodAdapt
 from ._class_weight import training_class_weights, validate_class_weight
 from ._core import sigmoid
+from ._inference import _forget_single_plan
 from ._multiclass import fit_heads, is_multiclass, prepare
 from ._multiclass_artifact import Artifact
 
@@ -76,6 +77,7 @@ class CodAdaptClassifier(ClassifierMixin, _BaseCodAdapt):
 
     def fit(self, X, y, sample_weight=None, eval_set=None):
         """Fit binary or multiclass targets with the same constructor parameters."""
+        _forget_single_plan(self)
         try:
             multiclass = is_multiclass(y, sample_weight)
         except BaseException:

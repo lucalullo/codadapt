@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0
+
+- Dispatch eligible requests automatically to reusable C++ inference plans. Retain the Python reader and explicit backend selection.
+- Carry forward 2.2.0 image compatibility in matching producer profiles.
+- Document paired inference measurements and the locally verified Windows and Linux Python profiles.
+- Add a standalone standard-library serving extension to the source tree, with authenticated export, prediction receipts and deferred arithmetic audit.
+- Explain raw score changes between two rows with the optional offline serving contrast tool.
+
 ## 2.2.0
 
 **Migration:** Python >=3.12 is required; the optional C++ inference backend is not included. See [release notes](RELEASE_NOTES.md) for compatibility and migration guidance.

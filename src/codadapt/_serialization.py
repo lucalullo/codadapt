@@ -1,8 +1,11 @@
 """Trusted native snapshot persistence with optional compression."""
 from hashlib import sha256
 import io
+import os
+from pathlib import Path
 import pickle
 import struct
+from tempfile import NamedTemporaryFile
 import zlib
 import numpy as np
 
@@ -172,24 +175,40 @@ def decode_model(wire):
     return restore(raw)
 
 
+def _publish_snapshot(path, wire):
+    # Stage beside the destination so publication uses the same filesystem.
+    # Windows rename refuses an occupied destination. POSIX rename can
+    # replace it, so POSIX publishes by adding a hard link instead.
+    handle = NamedTemporaryFile(dir=path.parent, prefix=".codadapt-", suffix=".tmp", delete=False)
+    staged = Path(handle.name)
+    try:
+        with handle:
+            handle.write(wire)
+            handle.flush()
+            os.fsync(handle.fileno())
+        if os.name == "nt":
+            os.rename(staged, path)
+        else:
+            os.link(staged, path)
+    finally:
+        staged.unlink(missing_ok=True)
+
+
 def save_model(native, path, *, compress=False):
-    from pathlib import Path
-    import os
     if type(compress) is not bool:
         raise TypeError("compress must be bool")
     wire = encode_model(native, compress)
-    with Path(path).open("xb") as handle:
-        handle.write(wire)
-        handle.flush()
-        os.fsync(handle.fileno())
+    _publish_snapshot(Path(path), wire)
     return len(wire)
 
 def load_model(path, *, expected_sha256=None):
-    from pathlib import Path
-    path = Path(path)
-    if path.stat().st_size > 33 * 1024**2:
-        raise ValueError("Snapshot file exceeds the envelope limit")
-    wire = path.read_bytes()
+    with Path(path).open("rb", buffering=0) as handle:
+        size = os.fstat(handle.fileno()).st_size
+        if size > 33 * 1024**2:
+            raise ValueError("Snapshot file exceeds the envelope limit")
+        wire = handle.read(size)
+        if len(wire) != size or handle.read(1):
+            raise ValueError("Snapshot file size changed during the read")
     if expected_sha256 is not None and sha256(wire).hexdigest() != expected_sha256:
         raise ValueError("Snapshot file digest mismatch")
     return decode_model(wire) if wire.startswith(MAGIC) else restore(wire)

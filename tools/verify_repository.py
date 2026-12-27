@@ -110,7 +110,7 @@ def verify():
     cfg=tomllib.loads((ROOT/'pyproject.toml').read_text())
     meta=backend.metadata_bytes()
     message=BytesParser().parsebytes(meta)
-    require(cfg['project']['version']==message['Version']=='2.2.0', 'Package version mismatch')
+    require(cfg['project']['version']==message['Version']=='2.3.0', 'Package version mismatch')
     require(cfg['project']['name']==message['Name']=='codadapt', 'Package name mismatch')
     require(message['Author']=='Luca Lullo' and message['License-Expression']=='MIT', 'Author/license metadata mismatch')
     require(meta.split(b'\n\n',1)[1]==(ROOT/'README.md').read_bytes(), 'README metadata mismatch')

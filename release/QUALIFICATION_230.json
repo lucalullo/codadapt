@@ -1,0 +1,32 @@
+{
+  "release": "CodAdapt 2.3.0",
+  "scope": "Technical release with unchanged learner and automatic native inference on eligible requests",
+  "default_backend": "auto",
+  "reader_selection": {
+    "native_wheel": "Reusable C++ plan on supported requests; Python on other supported requests",
+    "pure_wheel": "Python inference",
+    "manual_modes": ["python", "native"]
+  },
+  "windows_server_core_hyper_v_x86_64": {
+    "cpython_abis": ["3.12", "3.13", "3.14", "3.15"],
+    "native_parity_passed": 192,
+    "performance_gates_passed": 192
+  },
+  "windows_physical_x86_64": {
+    "wheel_install_and_dependency_checks": ["3.12", "3.13", "3.14", "3.15"],
+    "pure_inference_smoke": ["3.12", "3.13", "3.14"],
+    "multiclass_32_rows_p95_cpython_3_15_2": "not executed for the automatic reader"
+  },
+  "ubuntu_24_04_wsl_x86_64": {
+    "cpython_abis": ["3.12", "3.13", "3.14", "3.15"],
+    "native_policy": "manylinux_2_34_x86_64",
+    "host_glibc": "2.39",
+    "native_parity_passed": 192,
+    "performance_gates_passed": 84,
+    "historical_native_runtime_suite_passes_per_abi": 885
+  },
+  "automatic_inference_data": "benchmarks/data/automatic_inference_230.csv",
+  "standalone_serving_and_trace": "Separate source-only extension, outside estimator wheels",
+  "evidence_scope": "Historical gates and installed runtime suites apply to the measured inference code and binary payloads. The follow-up revises documentation, dispatch checks and serving producer compatibility checks. Hosted jobs have not run.",
+  "publication": "not executed, separate owner-managed phase"
+}

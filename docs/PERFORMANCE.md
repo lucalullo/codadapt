@@ -72,9 +72,10 @@ quality gap or operational limits dominate. The 40 inconclusive comparisons
 remain inconclusive and establish no formal equivalence. On an unmeasured workload,
 evaluate quality, preparation, training, inference, RAM, bytes, and loading together.
 
-The optional serving and trace companion has separate qualification. Trace
-reconstructs ordered memory contributions and adds work to prediction.
-[Serving and trace evidence](../benchmarks/TECHNICAL.md#separate-lightweight-serving-and-trace)
+The standalone serving extension has separate qualification. Trace reconstructs
+ordered memory contributions. Deferred reconstruction can save emission time and
+storage when audits are infrequent. Recovery and durability costs matter when
+comparing it with immediate trace. [Serving benchmark](../benchmarks/SERVING_EXTENSION.md).
 
 [Complete applicability guide](../benchmarks/README.md)
 · [Scientific and platform limitations](LIMITATIONS.md)

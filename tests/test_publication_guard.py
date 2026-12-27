@@ -58,8 +58,7 @@ def test_registry_refuses_unsafe_release(distributions, case):
 
 def test_verified_distribution_authentication(distributions, monkeypatch):
     files = guard.distribution_files(distributions)
-    for filename, key in zip(guard.FILES, ['EXPECTED_WHEEL', 'EXPECTED_SDIST']):
-        monkeypatch.setenv(key, files[filename]['sha256'])
+    monkeypatch.setenv('EXPECTED_RELEASE_SET', guard.release_digest(files))
     guard.authenticate(distributions)
     (distributions / guard.FILES[0]).write_bytes(b'changed')
     with pytest.raises(RuntimeError, match='digest mismatch'):
@@ -69,7 +68,7 @@ def test_verified_distribution_authentication(distributions, monkeypatch):
 def test_registry_download_checks_actual_bytes(distributions, monkeypatch):
     doc = registry_doc(distributions)
     responses = {guard.INDEXES['testpypi'] + '/pypi/codadapt/json': json.dumps({'info': {'name': 'codadapt'}}).encode(),
-                 guard.INDEXES['testpypi'] + '/pypi/codadapt/2.2.0/json': json.dumps(doc).encode()}
+                 guard.INDEXES['testpypi'] + f'/pypi/codadapt/{guard.VERSION}/json': json.dumps(doc).encode()}
     for row in doc['urls']:
         responses[row['url']] = (distributions / row['filename']).read_bytes()
     monkeypatch.setattr(guard, 'get', lambda url, hosts, **kwargs: responses[url])
@@ -127,15 +126,20 @@ def test_promotion_requires_matching_completed_run_and_artifact(monkeypatch, tmp
     doc = {'id': 123, 'status': 'completed', 'conclusion': 'success', 'event': 'workflow_dispatch',
            'path': '.github/workflows/publish-testpypi.yml@main', 'head_sha': sha, 'head_branch': 'main',
            'repository': {'full_name': guard.REPO}, 'head_repository': {'full_name': guard.REPO},
-           'actor': {'login': guard.OWNER}, 'triggering_actor': {'login': guard.OWNER}, 'run_attempt': 1}
+           'actor': {'login': guard.OWNER}, 'triggering_actor': {'login': guard.OWNER}, 'run_attempt': 2}
     jobs = {'total_count': 2, 'jobs': [{'name': name, 'conclusion': 'success'} for name in
            ['Publish verified distributions to TestPyPI', 'Verify published TestPyPI distributions']]}
-    artifacts = {'total_count': 1, 'artifacts': [{'id': 456, 'name': 'codadapt-testpypi-distributions-123-1',
-                 'expired': False, 'size_in_bytes': 100, 'workflow_run': {'id': 123}}]}
+    artifacts = {'total_count': 1, 'artifacts': [{'id': 456, 'name': 'codadapt-testpypi-distributions-123',
+                 'expired': False, 'size_in_bytes': 100, 'workflow_run': {'id': 123, 'head_sha': sha}}]}
     monkeypatch.setenv('GITHUB_SHA', sha)
     output = tmp_path / 'output'
     monkeypatch.setenv('GITHUB_OUTPUT', str(output))
-    monkeypatch.setattr(guard, 'gh', lambda path: jobs if '/jobs?' in path else artifacts if '/artifacts?' in path else doc)
+    def api(path):
+        if '/jobs?' in path:
+            assert 'filter=latest' in path and '/attempts/' not in path
+            return jobs
+        return artifacts if '/artifacts?' in path else doc
+    monkeypatch.setattr(guard, 'gh', api)
     guard.verify_test_run('123')
     assert dict(line.split('=', 1) for line in output.read_text().splitlines()) == {'artifact_id': '456', 'run_id': '123'}
     for key, wrong in [('head_sha', 'b' * 40), ('conclusion', 'failure'), ('head_branch', 'other'),
@@ -149,6 +153,10 @@ def test_promotion_requires_matching_completed_run_and_artifact(monkeypatch, tmp
     with pytest.raises(RuntimeError, match='Missing successful job'):
         guard.verify_test_run('123')
     jobs['jobs'][0]['conclusion'] = 'success'
+    artifacts['artifacts'][0]['workflow_run']['head_sha'] = 'x' * 40
+    with pytest.raises(RuntimeError, match='provenance'):
+        guard.verify_test_run('123')
+    artifacts['artifacts'][0]['workflow_run']['head_sha'] = sha
     artifacts['artifacts'][0]['expired'] = True
     with pytest.raises(RuntimeError, match='expired'):
         guard.verify_test_run('123')
@@ -160,8 +168,7 @@ def test_record_hashes_outputs_valid_job_keys(distributions, monkeypatch, tmp_pa
     monkeypatch.setenv('GITHUB_OUTPUT', str(output))
     guard.record_hashes(distributions)
     hashes = dict(line.split('=', 1) for line in output.read_text().splitlines())
-    assert hashes == dict(zip(('wheel_sha256', 'sdist_sha256'),
-                             (rec['sha256'] for rec in guard.distribution_files(distributions).values())))
+    assert hashes == {"release_set_sha256": guard.release_digest(guard.distribution_files(distributions))}
 
 
 def test_discover_run_without_input(monkeypatch, tmp_path):

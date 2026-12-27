@@ -1,4 +1,4 @@
-name: Platform checks - Python backend
+name: Platform checks - native inference
 
 on:
   workflow_dispatch:
@@ -13,8 +13,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
-        python: ["3.13"]
+        os: [ubuntu-24.04, windows-latest]
+        python: ["3.12", "3.13", "3.14", "3.15"]
     env:
       PYTHONDONTWRITEBYTECODE: '1'
       OMP_NUM_THREADS: '1'
@@ -46,7 +46,9 @@ jobs:
           assert Path(sys.prefix).resolve() == expected.resolve()
           assert sys.prefix != sys.base_prefix
       - name: Install CI dependencies and packaging validators
-        run: python -m pip install -r requirements/ci.txt -r requirements/packaging.txt -r requirements/test-optional.txt
+        run: |
+          python -m pip install pip==26.3
+          python -m pip install -r requirements/final-matrix.txt -r requirements/packaging.txt -r requirements/test-optional.txt -r requirements/native-build.txt
       - name: Verify source and deterministic distributions
         run: python -B tools/verify_repository.py
       - name: Verify workflow safety
@@ -72,3 +74,16 @@ jobs:
           subprocess.run([sys.executable, "-m", "pip", "check"], check=True)
       - name: Run installed-package tests (no benchmark datasets)
         run: python -m pytest -q tests
+      - name: Build native wheel for the current ABI
+        run: python -B tools/build_native_release.py --work native-work --dist native-dist
+      - name: Verify the installed native reader without publication
+        shell: python
+        run: |
+          from pathlib import Path
+          import subprocess, sys
+          wheels = list(Path("native-dist").glob("*.whl"))
+          assert len(wheels) == 1
+          subprocess.run([sys.executable, "-m", "twine", "check", "--strict", str(wheels[0])], check=True)
+          subprocess.run([sys.executable, "-m", "pip", "install", "--no-deps", "--force-reinstall", str(wheels[0])], check=True)
+          subprocess.run([sys.executable, "-m", "pip", "check"], check=True)
+          subprocess.run([sys.executable, "-I", "-B", "tools/native_smoke.py", "--mode", "native"], check=True)

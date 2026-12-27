@@ -4,9 +4,15 @@ from io import BytesIO
 import numpy as np
 
 class InferenceSession:
-    __slots__=("_native","_task","_codes","_raw","binding")
+    __slots__=("_native","_task","_codes","_raw","binding","_numeric_plan")
     def __init__(self,native,task,codes,raw,binding):
         self._native=native;self._task=task;self._codes=codes;self._raw=raw;self.binding=tuple(sorted(binding.items()))
+    def __getstate__(self):
+        # Preserve the default slot pickle and omit process-local native state.
+        state = super().__getstate__()
+        if isinstance(state, tuple):
+            state[1].pop("_numeric_plan", None)
+        return state
     @classmethod
     def open_bound(cls,model_wire,task,raw,meta,expected_binding,restore):
         if type(model_wire) is not bytes or type(raw) is not bytes:raise ValueError("Immutable snapshot and compiled-input bytes required")
@@ -37,20 +43,32 @@ class InferenceSession:
         rows=np.asarray(rows)
         if rows.ndim!=1 or rows.dtype.kind not in "iu":raise ValueError("Integer row ids required")
         if len(rows) and (rows.min()<0 or rows.max()>=len(self._codes)):raise ValueError("Row outside bound input")
-        fine=self._codes[rows]
-        enc=self._native.shared_encoder_
-        levels=[]
-        for mappings in enc.level_mappings_:
-            block=np.empty_like(fine)
-            for j,mapping in enumerate(mappings):block[:,j]=mapping[fine[:,j]]
-            levels.append(block)
-        from codadapt._inference import predict_coded_memory_buckets as predict
+        from codadapt._inference import _BACKEND, predict_coded_memory_buckets as predict
         from codadapt._core import sigmoid
         from codadapt._multiclass_artifact import probabilities
-        if self._task=="multiclass":
-            z=np.column_stack([h.scores(levels) for h in self._native._heads_])
-        else:
-            z=predict(self._native.levels_,self._native.encoders_,levels,self._native.intercept_,self._native.table_size)
+        automatic = _BACKEND.get() == "auto"
+        z = None
+        if automatic and self._task != "multiclass":
+            from codadapt._automatic_numeric import prepared_single_scores
+            z = prepared_single_scores(self, rows)
+        if z is None:
+            fine = self._codes[rows]
+            enc = self._native.shared_encoder_
+            levels = []
+            for mappings in enc.level_mappings_:
+                block = np.empty_like(fine)
+                for j, mapping in enumerate(mappings):
+                    block[:, j] = mapping[fine[:, j]]
+                levels.append(block)
+            if self._task == "multiclass":
+                if automatic:
+                    from codadapt._automatic_numeric import prepared_scores
+                    z = prepared_scores(self._native._ovr_artifact_, enc, levels)
+                if z is None:
+                    z = np.column_stack([h.scores(levels) for h in self._native._heads_])
+            else:
+                z = predict(self._native.levels_, self._native.encoders_, levels,
+                            self._native.intercept_, self._native.table_size)
         if self._task=="regression":return (z,)
         p=(lambda s:np.column_stack((1-s,s)))(sigmoid(z)) if self._task=="binary" else probabilities(z)
         y=self._native.classes_[(z>0).astype(np.intp)] if self._task=="binary" else self._native.classes_[p.argmax(1)]

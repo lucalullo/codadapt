@@ -5,7 +5,7 @@ digest, the original model, and its original environment for rollback.
 
 ## Native persistence
 
-The supported native pickle/joblib path is retained. Version 2.2.0 also exposes:
+The supported native pickle/joblib path is retained. The snapshot API remains available:
 
 ```python
 from codadapt import CodAdaptClassifier
@@ -21,6 +21,14 @@ uses zlib level 6. Loading validates the envelope and its bounds. The bounded
 envelope supports up to 32 MiB of pickle payload and 33 MiB of file data. Larger
 models retain the original native persistence path and its trust requirements.
 Compression changes storage and loading costs.
+
+The snapshot writer synchronizes a staging file in the destination directory.
+It publishes with a no-replace rename on Windows and an exclusive hard link
+on POSIX. The destination filesystem must support the relevant operation.
+An interrupted writer may leave a
+`.codadapt-*.tmp` file beside the destination. Check that the writer has
+stopped before removing it. Synchronizing the file does not synchronize the
+directory or guarantee power-loss durability.
 
 ## Compatibility and rollback
 
@@ -52,13 +60,18 @@ served = load_model(
 )
 ```
 
-Serving images bind their producer version, source contract, and profile.
-For migration, load a compatible native snapshot and export a new image.
-Images exported before the compatibility revision have a different source
-fingerprint and are not accepted automatically. Preserve the original environment when only a previous serving image is
-available. Hash validation preserves integrity and does not establish trust in an
-unknown pickle.
+Serving images bind their producer version, source contract and dependency
+profile. The Linux native wheel and the pure wheel use different producer
+contracts, even when both report version 2.3.0. When switching between them,
+load an authenticated compatible estimator snapshot such as a `.cda` in the
+destination environment and export a new image there. Keep the original producer
+environment if only the serving image remains.
+
+The reader checks known historical producer pairs and requires the earlier 2.3.0
+automatic-reader image to match the corresponding dispatch profile. ABI and
+dependency checks still apply. A checksum verifies integrity. Only load
+pickle-based data from a trusted source.
 
 ## Separate lightweight companion
 
-A separate stdlib serving and trace companion was reported and measured on three synthetic schemas. It is not present in this source bundle and must not be described as a bundled feature. See the [technical benchmark](../benchmarks/TECHNICAL.md) for measured costs and the scope of the recorded checks.
+The [standalone serving extension](../extensions/serving/README.md) exports an existing fitted estimator or an authenticated native snapshot into a data-only image. The serving process loads that image using the standard library and can record receipts for deferred trace reconstruction. The extension's image and receipt formats are separate from `codadapt.serving`, pickle and `.cda` snapshots. Preserve the native snapshot and model-building environment for re-export. See the [serving benchmark](../benchmarks/SERVING_EXTENSION.md) for the measured cost of replay, retention and durability.

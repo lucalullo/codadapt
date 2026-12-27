@@ -1,7 +1,6 @@
 """Recreate figures from recorded aggregate measurements; never fit or load models."""
 from pathlib import Path
 import csv
-import os
 import math
 import numpy as np
 import matplotlib

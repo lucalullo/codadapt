@@ -19,3 +19,5 @@ intentional reviewed edits, refresh the explicit source inventory using
 `python tools/update_manifest.py`, then repeat the relevant verification.
 Never include private data, credentials, caches, generated model artifacts or
 unapproved research results. Publication is not part of the validation workflows.
+
+The developer extra retains Jupyter tooling for historical notebooks maintained outside this source tree. The estimator and the standalone serving process do not require that extra.

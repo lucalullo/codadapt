@@ -396,6 +396,9 @@ class BucketEncoder(TransformerMixin, BaseEstimator):
 
     def transform(self, X):
         """Apply the frozen representation; unseen categorical buckets stay unsupported."""
+        return self._transform(X)
+
+    def _transform(self, X, *, checked_mixed=False):
         check_is_fitted(self, "_is_fitted_")
         X = self._validate_input(X)
         if isinstance(X, pd.DataFrame) != self._fit_dataframe_:
@@ -415,7 +418,10 @@ class BucketEncoder(TransformerMixin, BaseEstimator):
             if not X.columns.equals(self._columns_):
                 X = X.iloc[:, order]
         transformed = np.empty(X.shape, dtype=np.uint16)
-        if type(X) is pd.DataFrame:
+        frame_column = None
+        if checked_mixed and type(X) is pd.DataFrame:
+            frame_column = X._ixs
+        elif type(X) is pd.DataFrame:
             direct_columns = _ordinary_frame_columns(X, self)
             if direct_columns is not None and all(s["kind"] == "numeric" for s in self.schemas_):
                 for j, schema in enumerate(self.schemas_):
@@ -426,6 +432,7 @@ class BucketEncoder(TransformerMixin, BaseEstimator):
                         )
                     transformed[:, j] = self._transform_numeric(values, schema)
                 return transformed
+            frame_column = _mixed_frame_column(X, self)
         numeric_array = isinstance(X, np.ndarray) and all(
             schema["kind"] == "numeric" for schema in self.schemas_
         )
@@ -440,11 +447,14 @@ class BucketEncoder(TransformerMixin, BaseEstimator):
                     )
                 transformed[:, j] = self._transform_numeric(values, schema)
                 continue
-            series = self._column(X, j)
+            series = self._column(X, j) if frame_column is None else frame_column(j, axis=1)
             feature = X.columns[j] if self._fit_dataframe_ else j
             if schema["kind"] == "numeric":
+                values = None if frame_column is None else _finite_float64_view(series, feature)
+                if values is None:
+                    values = self._numeric_values(series, feature)
                 transformed[:, j] = self._transform_numeric(
-                    self._numeric_values(series, feature), schema
+                    values, schema
                 )
             else:
                 values, missing = self._categorical_values(series, feature)
@@ -486,6 +496,9 @@ class BucketEncoder(TransformerMixin, BaseEstimator):
         """Transform once at the finest resolution, then apply cached integer maps."""
         check_is_fitted(self, "level_mappings_")
         finest = self.transform(X)
+        return self._remap_levels(finest)
+
+    def _remap_levels(self, finest):
         levels = []
         for mappings in self.level_mappings_:
             transformed = np.empty_like(finest)
@@ -498,9 +511,38 @@ class BucketEncoder(TransformerMixin, BaseEstimator):
 # A transient read-only use of ordinary pandas storage; no view is retained.
 _FRAME_METHODS = {name: getattr(BucketEncoder, name) for name in (
     "_column", "_numeric_values", "_check_dtype", "_transform_numeric",
-    "transform", "transform_levels", "_validate_input")}
+    "transform", "transform_levels", "_validate_input", "_remap_levels", "_transform")}
 _FRAME_MANAGER = getattr(sys.modules.get("pandas.core.internals.managers"), "BlockManager", None)
 _FRAME_BLOCK = getattr(sys.modules.get("pandas.core.internals.blocks"), "NumpyBlock", None)
+_FRAME_IXS = getattr(pd.DataFrame, "_ixs", None)
+_FRAME_ILOC = pd.DataFrame.iloc
+_SERIES_TO_NUMPY = pd.Series.to_numpy
+_FLOAT64 = np.dtype("float64")
+
+
+def _mixed_frame_column(X, encoder):
+    # For these pandas versions scalar-column iloc calls the same method.
+    # The input and fitted column order have already been validated.
+    if (pd.__version__ not in {"2.2.3", "3.1.0"} or type(encoder) is not BucketEncoder
+            or _FRAME_IXS is None or pd.DataFrame._ixs is not _FRAME_IXS
+            or pd.DataFrame.iloc is not _FRAME_ILOC or "_ixs" in vars(X)
+            or pd.Series.to_numpy is not _SERIES_TO_NUMPY
+            or any(name in vars(encoder) or getattr(BucketEncoder, name) is not method
+                   for name, method in _FRAME_METHODS.items())
+            or not any(schema["kind"] == "categorical" for schema in encoder.schemas_)):
+        return None
+    return X._ixs
+
+
+def _finite_float64_view(series, feature):
+    if type(series) is not pd.Series or not isinstance(series.dtype, np.dtype) or series.dtype != _FLOAT64:
+        return None
+    values = series.to_numpy(copy=False)
+    if type(values) is not np.ndarray or values.dtype != _FLOAT64 or values.ndim != 1:
+        return None
+    if np.isinf(values).any():
+        raise ValueError(f"Input contains infinity in feature {feature!r}; infinities are not supported.")
+    return values
 
 
 def _ordinary_frame_columns(X, encoder):

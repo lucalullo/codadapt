@@ -15,17 +15,19 @@ CodAdapt learns residual contributions through lookup memories for binary classi
 
 ## Project status
 
-CodAdapt provides combined classifier outputs, optional snapshot compression and prepared immutable inputs for repeated requests. The underlying predictive learner is unchanged. Historical competitive measurements and current technical measurements are reported separately; no new predictive superiority is claimed. See the [release notes](https://github.com/lucalullo/codadapt/blob/main/RELEASE_NOTES.md).
+CodAdapt **2.3.0** accelerates inference automatically. With a compatible native wheel, eligible calls use **C++** through the usual prediction API. Other supported calls fall back to **Python**. The pure-Python wheel uses Python throughout. Both wheels provide the same learner, combined classifier outputs, prepared immutable inputs and compressed snapshots.
+
+In the paired [inference benchmark](https://github.com/lucalullo/codadapt/blob/main/benchmarks/INFERENCE_230.md), automatic inference passed **192/192 performance gates** in Windows Server Core containers under Hyper-V and **84/84** in Ubuntu WSL. Across CPython 3.12–3.15, the median ratio of automatic to Python p50 latency across measured cases ranged from **0.282–0.307** in Windows containers and from **0.295–0.826** in WSL, depending on the Python version. Lower is faster. Predictions matched bit for bit in all 192 parity cases per environment. These are workload-specific inference results. The [release notes](https://github.com/lucalullo/codadapt/blob/main/RELEASE_NOTES.md) describe the unchanged learner.
 
 ## Install
 
 ```bash
-python -m pip install codadapt
+python -m pip install codadapt==2.3.0
 ```
 
-The badge shows the latest published PyPI version. The command installs the latest release compatible with the active Python environment. To install the exact source checkout instead, run `python -m pip install .` from its root.
+To install from a checkout of this version, run `python -m pip install .` from the repository root.
 
-The current source requires Python 3.12 or later and builds a pure-Python wheel. The C++ inference backend is not included or built by this release. Users who require the previously supported native backend or Python 3.10/3.11 should retain a compatible 2.1.0 distribution. See the [migration notes](https://github.com/lucalullo/codadapt/blob/main/RELEASE_NOTES.md) and [installation guide](https://github.com/lucalullo/codadapt/blob/main/docs/INSTALLATION.md).
+CodAdapt 2.3.0 requires Python 3.12 or later. The local compatibility checks cover CPython 3.12–3.15 on Windows x86-64 and Ubuntu WSL x86-64 to the levels listed in the [compatibility matrix](https://github.com/lucalullo/codadapt/blob/main/docs/COMPATIBILITY.md). Installation from source builds the pure-Python wheel by default. A native wheel adds an optional C++ inference reader for its specific ABI and platform. See the [installation guide](https://github.com/lucalullo/codadapt/blob/main/docs/INSTALLATION.md).
 
 ## Quick start
 
@@ -44,6 +46,31 @@ print("Test accuracy:", model.score(X_test, y_test))
 
 The classifier also supports multiclass targets. For regression, use `CodAdaptRegressor` with a numerical target. See [usage and examples](https://github.com/lucalullo/codadapt/blob/main/docs/USAGE.md). This example demonstrates the API, not the benchmark protocol.
 
+### C++ inference
+
+Use the standard prediction API for automatic dispatch. To request the C++ reader explicitly on a compatible native wheel:
+
+```python
+from codadapt.backends import inference_backend
+
+with inference_backend("native"):
+    predictions = model.predict(X_test)
+```
+
+The context can also wrap `predict_all` and repeated `predict_rows` calls on a
+prepared input. It applies to inference and does not change the fitted model.
+Use `inference_backend("python")` to select the Python reader explicitly. On
+systems whose application policy blocks the native extension, install the
+pure-Python wheel. See the [installation guide](https://github.com/lucalullo/codadapt/blob/main/docs/INSTALLATION.md).
+
+### Lightweight serving and deferred audit
+
+**Source extension only.** The [standalone serving extension](https://github.com/lucalullo/codadapt/tree/main/extensions/serving) ships in the repository and source distribution, outside all estimator wheels. Export a fitted model once in its CodAdapt environment. The lightweight reader then predicts from a data-only image using the Python standard library.
+
+**Deferred audit** records authenticated receipts so you can replay selected predictions later. An **[arithmetic contrast](https://github.com/lucalullo/codadapt/blob/main/extensions/serving/tools/contrast.py)** compares two predictions, separating individual changes, joint memory terms and rounding. It explains a difference in raw scores (response units for regression, logits for classification). These terms do not add up to probability changes or establish causality.
+
+On three frozen real development models, the lightweight process used about **21 MiB RSS after loading** on the measured Windows host. For batches of 32 and 256 with 10% of predictions audited, deferred tracing took **21–56% less total time** than saving every trace immediately in the measured `flush` profile. The comparison includes receipt writing and replay. See the [serving benchmark](https://github.com/lucalullo/codadapt/blob/main/benchmarks/SERVING_EXTENSION.md) for batch-one behavior, audit frequency and durability costs.
+
 ## Highlights
 
 - Binary and multiclass classification; single-target regression.
@@ -60,14 +87,15 @@ The classifier also supports multiclass targets. For regression, use `CodAdaptRe
 |---|---|
 | Competitive evidence | 2.1.0 vs six fixed baseline configurations; 14 development origins. |
 | Coverage | 97 of 98 estimator/dataset jobs measured; 83 paired comparisons, one missing. |
-| Technical evidence | 2.2.0 combined outputs, prepared inputs and snapshot compression; separate observations. |
+| Library performance | 2.2.0 combined outputs, prepared inputs and compression, and [2.3.0 inference measurements](https://github.com/lucalullo/codadapt/blob/main/benchmarks/INFERENCE_230.md). |
+| Standalone serving | [Process RAM, latency, throughput, storage and audit](https://github.com/lucalullo/codadapt/blob/main/benchmarks/SERVING_EXTENSION.md) on three frozen development models. |
 | Reproducibility | Per-dataset source and evidence guides, aggregate verification and figure regeneration; a separate historical fold-replay recipe is available. |
 
-The [benchmark overview](https://github.com/lucalullo/codadapt/blob/main/benchmarks/README.md) links predictive quality, computational costs, complete figures, methodology, failures and numerical data. The two evidence scopes must not be combined into a new ranking. See the [reproducibility matrix](https://github.com/lucalullo/codadapt/blob/main/benchmarks/REPRODUCE.md) for exact coverage and missing inputs.
+The [benchmark overview](https://github.com/lucalullo/codadapt/blob/main/benchmarks/README.md) links predictive quality, computational costs, complete figures, methodology, failures and numerical data. Each panel keeps its original version and workload. See the [reproducibility matrix](https://github.com/lucalullo/codadapt/blob/main/benchmarks/REPRODUCE.md) for coverage and missing inputs.
 
 ## When to use it
 
-Use it when coded-memory learning and measured quality-resource trade-offs suit the workload. The development panel includes favorable loss/cost observations on Danish occupancy, Concrete and Edge task execution times; the separate technical panel records reduced combined-output time, prepared-request time and serialized size in tested cases.
+Use it when coded-memory learning and the measured quality-resource trade-off suit the workload. Danish occupancy, Concrete and Edge task execution times include favorable development comparisons. Prepared requests suit repeated inference on the same input. The standalone reader suits deployments that need a small process and occasional audit replay.
 
 ## When to consider alternatives
 
@@ -75,11 +103,7 @@ Consider alternatives when the primary objective is predictive quality on the ev
 
 ## Limitations
 
-- No universal predictive, timing or memory advantage is established.
-- No Holm-confirmed primary superiority or independent Pareto certification; C60 is not qualified.
-- A smaller snapshot does not imply lower loaded RAM; compression may increase loading cost.
-- Prepared inputs incur setup and retained model/input memory; regression combined requests can add overhead.
-- Arbitrary mixed-object NumPy arrays, broader runtime profiles and cross-version persistence are outside the verified contract.
+Competitive comparisons remain development evidence, with independent Pareto confirmation and C60 unqualified. Compression, prepared-input setup and loaded RAM have separate costs. The [limitations guide](https://github.com/lucalullo/codadapt/blob/main/docs/LIMITATIONS.md) records the verified input and deployment boundaries.
 
 ## Documentation
 
@@ -89,6 +113,7 @@ Consider alternatives when the primary objective is predictive quality on the ev
 - [Compatibility](https://github.com/lucalullo/codadapt/blob/main/docs/COMPATIBILITY.md)
 - [Algorithm and parameters](https://github.com/lucalullo/codadapt/blob/main/docs/ALGORITHM.md)
 - [Persistence and serving](https://github.com/lucalullo/codadapt/blob/main/docs/PERSISTENCE.md)
+- [Lightweight serving extension](https://github.com/lucalullo/codadapt/tree/main/extensions/serving)
 - [Benchmarks](https://github.com/lucalullo/codadapt/blob/main/benchmarks/README.md)
 - [Performance](https://github.com/lucalullo/codadapt/blob/main/docs/PERFORMANCE.md)
 - [Limitations](https://github.com/lucalullo/codadapt/blob/main/docs/LIMITATIONS.md)

@@ -11,9 +11,9 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-DIST = "codadapt-2.2.0.dist-info"
-NAME = "codadapt-2.2.0-py3-none-any.whl"
-SDIST = "codadapt-2.2.0"
+DIST = "codadapt-2.3.0.dist-info"
+NAME = "codadapt-2.3.0-py3-none-any.whl"
+SDIST = "codadapt-2.3.0"
 
 
 def source_names():
@@ -32,7 +32,7 @@ def source_names():
 
 def metadata_bytes():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    if project["name"] != "codadapt" or project["version"] != "2.2.0":
+    if project["name"] != "codadapt" or project["version"] != "2.3.0":
         raise ValueError("Metadata identity mismatch")
     headers = [("Metadata-Version", "2.4"), ("Name", project["name"]),
                ("Version", project["version"]), ("Summary", project["description"]),

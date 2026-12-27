@@ -22,3 +22,5 @@ checks weights, cloning, Pipeline, pickle/joblib roundtrips and serving on three
 small generated tasks. These output artifacts are not part of the distributions.
 
 See [API reference](../docs/API.md) and [installation](../docs/INSTALLATION.md).
+
+For deployment from an existing fitted snapshot, see the [export and audit example](../extensions/serving/README.md#from-snapshot-to-audit). It uses the standalone reader and demonstrates authenticated replay without another fit.

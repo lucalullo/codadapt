@@ -1,42 +1,21 @@
-# CodAdapt 2.2.0
+# CodAdapt 2.3.0
 
-This is a technical improvement release of the adaptive coded-memory learner.
-The predictive learning algorithm is unchanged. Combined classifier outputs,
-optional zlib snapshots and immutable-input reuse address specific inference and
-storage workloads. The restricted snapshot reader includes a tested pandas
-compatibility correction. The serving source contract matches the current code.
+CodAdapt 2.3.0 uses the C++ reader automatically on eligible inference requests
+when a compatible native wheel is installed. The pure-Python wheel requires no native module.
+The adaptive coded-memory learner and its numerical and categorical encoders
+retain the 2.2.0 semantics. Startup, throughput and p95 vary with batch size,
+encoding and reuse of prepared input.
 
-## Migration from 2.1.0 (breaking distribution changes)
+- Use the existing estimator APIs for fit, inference and persistence.
+- Select the native reader through `codadapt.backends.inference_backend("native")`.
+- Select the Python reader through `codadapt.backends.inference_backend("python")`.
+- Use combined requests and authenticated immutable input preparation where the
+  setup work can be amortized.
+- Keep original snapshots, digests and dependency profiles for migration and rollback.
+- Use the [standalone serving extension](extensions/serving/README.md) for a data-only image, standard-library prediction and optional audit replay. The estimator wheel retains its existing interfaces and dependencies.
 
-- **Python:** this release requires Python >=3.12. Users of Python 3.10/3.11 must upgrade their environment or retain a compatible CodAdapt 2.1.0 release. The metadata constraint is not a guarantee of every later Python version or platform.
-- **C++ inference:** this release deliberately ships a pure-Python wheel and does not build or distribute the optional C++ backend. Native-backend users should keep a previously qualified 2.1.0 wheel, or build the historical 2.1.0 source using its original native-build instructions. Building the current checkout does not enable C++. Whether the extension returns in a future release is undecided; no return date is promised.
-- **Persistence:** keep the producer version and its environment for existing serving images, or re-export from a compatible native snapshot.
-
-## Scope and compatibility
-
-- Native snapshot migration and producer-bound serving-image compatibility are
-  different contracts. Preserve the original environment for rollback.
-- The standalone lightweight serving/trace companion is not bundled. Its
-  historical costs are documented separately.
-- C60 remains not qualified. Independent Pareto remains not certified. No new
-  predictive superiority is claimed.
-
-The [benchmark suite](BENCHMARKS.md) includes all favorable, unfavorable,
-inconclusive and missing outcomes. Competitive results measured on 2.1.0 are
-separated from 2.2.0 technical measurements. See [compatibility](docs/COMPATIBILITY.md)
-and [qualification](qualification/README.md) for the verified profile and checks.
-
-## Safe repository replacement
-
-Use the complete reviewed source tree rather than copying over stale generated
-files. Keep the repository's `.git` directory and owner-managed configuration.
-This archive contains the complete tracked source tree. Back up the previous
-checkout and preserve `.git` and any required owner-managed local configuration
-when replacing the old source files. The seven workflow filenames preserve the existing workflow registrations. Five are
-verification-only; TestPyPI and PyPI support separate, explicit manual publication
-through their existing Trusted Publishers. PyPI requires the successful matching
-TestPyPI run, identical distribution bytes and the protected owner approval
-environment. Neither workflow creates a release or tag.
-
-Publication remains a separate owner action after hosted checks and final hash
-approval. No push or tag automatically publishes a package.
+See the [installation guide](docs/INSTALLATION.md), [compatibility matrix](docs/COMPATIBILITY.md),
+[persistence requirements](docs/PERSISTENCE.md), and [benchmark overview](benchmarks/README.md).
+Competitive development results retain their original release identities.
+C60 remains unqualified and Pareto independent confirmation remains uncertified.
+The [inference panel](benchmarks/INFERENCE_230.md) and [standalone serving panel](benchmarks/SERVING_EXTENSION.md) measure distinct workloads. Each records when setup, batching, audit frequency or durability changes the result.

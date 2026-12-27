@@ -22,7 +22,7 @@ def same(a,b):
         else:assert x.tobytes()==y.tobytes()
 @pytest.mark.parametrize("task",["binary","multiclass","regression"])
 def test_api_and_roundtrip(task,tmp_path):
-    assert __version__=="2.2.0"
+    assert __version__=="2.3.0"
     m,x=fixture(task)
     combined=m.predict_all(x)
     native=(m.predict(x),) if task=="regression" else (m.decision_function(x),m.predict_proba(x),m.predict(x))

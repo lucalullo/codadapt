@@ -36,7 +36,7 @@ def test_public_metadata_has_author_license_and_exact_readme():
     raw=backend.metadata_bytes()
     metadata=BytesParser().parsebytes(raw)
     assert metadata['Name']=='codadapt'
-    assert metadata['Version']=='2.2.0'
+    assert metadata['Version']=='2.3.0'
     assert metadata['Author']=='Luca Lullo'
     assert metadata['License-Expression']=='MIT'
     assert metadata['Metadata-Version']=='2.4'

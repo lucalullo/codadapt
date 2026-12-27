@@ -2,6 +2,15 @@
 
 **Competitive evidence: CodAdapt 2.1.0 development panel; separate 2.2.0 technical checks.**
 
+The [2.3.0 inference measurements](INFERENCE_230.md) compare installed readers
+with the same fitted state and input. This engineering panel is separate from
+the competitive development benchmarks below.
+
+The [standalone serving panel](SERVING_EXTENSION.md) records prediction parity,
+memory, startup, throughput and the full cost of immediate and deferred audit on
+three frozen development models. It is separate from the wheel inference and
+competitive model panels.
+
 ## Scope and coverage
 
 | Item | Recorded scope |
