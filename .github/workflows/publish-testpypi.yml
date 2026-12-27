@@ -187,6 +187,7 @@ jobs:
         with:
           artifact-ids: ${{ needs.verify.outputs.artifact_id }}
           path: dist
+          merge-multiple: true
       - name: Authenticate distributions
         env:
           EXPECTED_RELEASE_SET: ${{ needs.verify.outputs.release_set_sha256 }}
@@ -226,6 +227,7 @@ jobs:
         with:
           artifact-ids: ${{ needs.verify.outputs.artifact_id }}
           path: dist
+          merge-multiple: true
       - name: Authenticate distributions
         env:
           EXPECTED_RELEASE_SET: ${{ needs.verify.outputs.release_set_sha256 }}

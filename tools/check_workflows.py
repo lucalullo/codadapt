@@ -11,7 +11,7 @@ FORBIDDEN = re.compile(r'(?i)(twine\s+upload|pypa/gh-action-pypi-publish|gh\s+re
 # Byte-level policy pins cover the complete reviewed publication workflows,
 # including their verification steps, exact registry, conditions and privileges.
 # An intentional future workflow revision must be separately reviewed before updating a pin.
-PUBLICATION_WORKFLOWS_SHA256 = {'publish-pypi.yml': 'f5f18e3d9e5133e03abe199361d47764e99a178abbbf82ef789ed5fd45a0f2dd', 'publish-testpypi.yml': '2c8855ff7f5c81e5bd4ce013172a633971b310f217ea335028e55f25f7357b63'}
+PUBLICATION_WORKFLOWS_SHA256 = {'publish-pypi.yml': 'cef99c7bc2d6eb02cf99728cd0ef035b2dc7e304f541234941bfa4459b68f9d4', 'publish-testpypi.yml': 'b0748a7982da52407f7016ae8c75d03a7241684cd5d5945a58ba040dceb4aa3e'}
 
 
 def verify_publication(path, workflow):
